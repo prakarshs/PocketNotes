@@ -1,0 +1,16 @@
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/pn_root" android:layout_width="match_parent" android:layout_height="match_parent"
+    android:background="@null" android:forceDarkAllowed="false">
+    <LinearLayout android:id="@+id/pn_content" android:layout_width="match_parent" android:layout_height="match_parent"
+        android:orientation="vertical" android:background="@null" android:padding="6dp">
+        <FrameLayout android:id="@+id/pn_note_area" android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="1" android:background="@null">
+            <ListView android:id="@+id/note_list" android:layout_width="match_parent" android:layout_height="wrap_content" android:divider="@null" android:dividerHeight="0dp" android:scrollbars="none"
+                android:background="@null" android:cacheColorHint="@android:color/transparent"/>
+            <TextView android:id="@+id/empty" android:layout_width="match_parent" android:layout_height="wrap_content"
+                android:background="@null" android:padding="6dp" android:text="Double-tap to add a note" android:textSize="14sp" android:textColor="#292522" android:visibility="gone"/>
+        </FrameLayout>
+        <TextView android:id="@+id/edit" android:layout_width="40dp" android:layout_height="28dp"
+            android:background="@null" android:layout_gravity="end" android:gravity="center" android:text="✎" android:textColor="#292522"
+            android:textSize="19sp" android:contentDescription="Edit notes"/>
+    </LinearLayout>
+</FrameLayout>

@@ -1,0 +1,15 @@
+.gradle/
+.idea/
+**/build/
+local.properties
+dist/
+*.keystore
+*.jks
+__pycache__/
+
+# Generated, fetched font assets (OFL licences included in the APK)
+app/src/main/res/font/*.ttf
+app/src/main/assets/font_licenses/
+*.part
+*.apk
+*.zip

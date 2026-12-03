@@ -1,0 +1,24 @@
+plugins { id 'com.android.application' }
+android {
+    namespace 'com.pocketnotes.widget'
+    compileSdk 35
+    defaultConfig {
+        applicationId 'com.pocketnotes.widget'
+        minSdk 26
+        targetSdk 34
+        versionCode 10
+        versionName '1.9'
+    }
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+}
+
+// The same font setup is shared by the Python and Android Studio build paths.
+def pythonCommand = System.getProperty('os.name').toLowerCase().contains('win') ? 'python' : 'python3'
+tasks.register('fetchPocketNotesFonts', Exec) {
+    workingDir rootProject.projectDir
+    commandLine pythonCommand, 'fetch_fonts.py'
+}
+tasks.named('preBuild').configure { dependsOn tasks.named('fetchPocketNotesFonts') }

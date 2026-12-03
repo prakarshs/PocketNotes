@@ -1,0 +1,4 @@
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android" android:id="@+id/row_root" android:background="@null" android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="horizontal" android:gravity="top" android:paddingTop="5dp" android:paddingBottom="5dp">
+    <TextView android:id="@+id/check_mark" android:focusable="false" android:background="@null" android:layout_width="30dp" android:layout_height="wrap_content" android:gravity="center_horizontal" android:textSize="20sp" android:textColor="#292522" android:visibility="gone"/>
+    <TextView android:id="@+id/note_text" android:fontFamily="@font/pn_montserrat" android:focusable="false" android:background="@null" android:layout_width="0dp" android:layout_weight="1" android:layout_height="wrap_content" android:textColor="#292522" android:textSize="16sp" android:breakStrategy="simple"/>
+</LinearLayout>
