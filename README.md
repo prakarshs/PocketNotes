@@ -1,23 +1,39 @@
+<div align="center">
+
 # Pocket Notes
 
-**A little space for everything.**
+**Your notes. Your home screen. Your way.**
 
-A lightweight, native Android home-screen widget for notes and checklists. Customize every line, resize the widget, and get back to what matters. No accounts, ads, sync servers or internet permission.
+A small, native Android widget for notes and checklists.<br>
+Make every line your own — no account, no ads, no cloud.
 
-![Android 8+](https://img.shields.io/badge/Android-8.0%2B-3DDC84?logo=android&logoColor=white) ![Java](https://img.shields.io/badge/Java-native-765131) ![Version](https://img.shields.io/badge/version-1.10-3C322B)
+[![Android 8+](https://img.shields.io/badge/Android-8.0%2B-3DDC84?logo=android&logoColor=white)](docs/RELEASING.md) ![Java](https://img.shields.io/badge/Java-native-765131) ![Version](https://img.shields.io/badge/version-1.10-3C322B)
 
-## Features
+[**Get the APK**](../../releases/latest) · [Build from source](#build-from-source) · [How it works](docs/ARCHITECTURE.md)
 
-- Resizable, scrollable widgets with independent notes and backgrounds.
-- Plain text and checklists, with one-tap checkbox toggles.
-- Double-tap text or available blank space to edit; pencil fallback for launcher restrictions.
-- Eight font families, four styles, 12–48 sp sizes, 120 colours and per-item opacity.
-- Independent background colour and opacity, including a fully transparent background.
-- Automatic persistence and widget refresh; no Save button or forced heading.
-- Adaptive app icon that follows your launcher's mask; themed icon support.
-- Home screen with live saved-note previews and checklist counts; deleting a widget permanently deletes its local notes.
+</div>
 
-## Build
+## Make it yours
+
+| Write | Style | Interact |
+| --- | --- | --- |
+| Plain text and checklists | 8 fonts and 4 font styles | Tap a checkbox to toggle |
+| Multiple independent widgets | 120 colours and 12–48 sp text | Double-tap to edit, where supported |
+| Resizable and scrollable | Per-item colour, size and opacity | Automatic saving and live updates |
+| No mandatory title | Transparent or coloured backgrounds | Adaptive launcher icon |
+
+Font options: Roboto, Noto Serif, Roboto Mono, Roboto Condensed, Montserrat, Fira Sans, Roboto Light and Dancing Script.
+
+## Get started
+
+1. Download `PocketNotes.apk` from [Releases](../../releases) and install it. Android may ask you to allow installation from that source.
+2. Open Pocket Notes and tap **Add widget**, or long-press your home screen and select **Widgets → Pocket Notes**.
+3. Add text or checklists. Tap **Aa** to format an item and **Background** to customize the widget surface.
+4. Resize using your launcher's handles. Double-tap text to edit, or use the small pencil button if your launcher restricts gestures.
+
+There is no Save button: edits are stored automatically. **Removing a widget permanently removes its local notes and settings.** Install updates over the existing app using the same signing certificate to keep your notes.
+
+## Build from source
 
 Requirements: Python 3, JDK 17 or 21, Android SDK Platform 35 and Build Tools 35.0.0.
 
@@ -26,37 +42,18 @@ sdkmanager 'platforms;android-35' 'build-tools;35.0.0'
 python3 build_apk.py
 ```
 
-On Windows use `python build_apk.py`. The first build fetches the seven bundled font families and their SIL Open Font License notices from the Google Fonts repository; later builds reuse the cached files. Internet is required for the initial font fetch, not for the app. If the download fails, retry with GitHub access. The source archive intentionally excludes generated font binaries. Android Studio builds also run the font setup task (Python 3 required); use Gradle 8.9 and AGP 8.7.3. No Gradle wrapper is bundled.
+On Windows, use `python build_apk.py`. The first build downloads the bundled fonts and their licences from Google Fonts; subsequent builds reuse them. The app itself is offline.
 
-The Python script produces and verifies `dist/PocketNotes.apk`. It signs using the persistent key `~/.android/pocket-notes-debug.keystore`. Back up the key privately and never commit or publish it. Existing installations must use the same key for updates.
+Output: `dist/PocketNotes.apk`. The build script signs and verifies the APK using a persistent local key at `~/.android/pocket-notes-debug.keystore`. Keep that key private. Android Studio is also supported with Gradle 8.9, AGP 8.7.3 and Python 3 (no Gradle wrapper is bundled).
 
-## Use
+## Under the hood
 
-Open the app and tap **Add widget**, or long-press the home screen → Widgets → Pocket Notes. Resize using launcher handles. Double-tap a note to edit, tap a checkbox square once to toggle, or use the pencil fallback. Tap **Aa** for per-item formatting or **Background** for widget-wide colour and opacity. Changes save automatically.
+Native Java, Android `AppWidgetProvider`, `RemoteViews` and local JSON preferences. Android 12+ receives notes, formatting and the background in one widget snapshot using `RemoteCollectionItems`; Android 8–11 uses the legacy adapter. The app renders bundled typefaces before sending rows to the launcher, with native-text fallback for very large notes.
 
-## Architecture
+[Architecture and compatibility notes](docs/ARCHITECTURE.md) · [Release and signing guide](docs/RELEASING.md) · [Changelog](CHANGELOG.md)
 
-- `EditorActivity`: widget dashboard, editing and per-item appearance.
-- `NoteData`: local JSON preferences, per-widget lifecycle and migration.
-- `NotesWidget`: app-widget provider, gesture routing and rendering.
-- `NotesListService`: row rendering and legacy compatibility (Android 8–11).
-- Android 12+: `RemoteCollectionItems` sends the entire state in one widget update. This preserves the v1.7 fix for deferred legacy updates observed on Android 17.
-- Font families are loaded in the app from bundled resources. The app renders exact-font note text into transparent bitmaps, with native checkbox and click targets. The modern collection update remains a single snapshot. Widget width is estimated from host options; exceptional rows or snapshots over the bitmap memory budget fall back to native text (which may use a system substitute). All eight existing numeric font IDs are preserved.
+## Privacy and licensing
 
-## Fonts and notices
+No internet permission, tracking SDK, accounts or cloud storage. Notes are stored locally; uninstalling or removing a widget can permanently erase them. Fonts are fetched at build time under their respective SIL Open Font Licences, which are included in the APK. Fira Sans is an open alternative to Trebuchet MS.
 
-Roboto, Noto Serif, Roboto Mono, Roboto Condensed, Montserrat, Fira Sans, Roboto Light and Dancing Script. Roboto Light shares the Roboto font files; Dancing Script replaces the generic Cursive alias and may use synthetic italic. All seven font families are downloaded at build time from [Google Fonts](https://github.com/google/fonts), with their OFL notices packaged in the app's assets. Fira Sans is an open humanist alternative to Trebuchet MS; proprietary Trebuchet MS is not redistributed. The app does not fetch fonts at runtime.
-
-## CI and releases
-
-GitHub Actions builds and verifies a debug APK on pushes to main/master and manual runs. Download the `PocketNotes-APK` artifact. Each clean CI runner generates a different debug signing key; these builds are not upgrade-compatible with your locally signed APK. For shareable updates, publish successive APKs signed with the same private key. Never upload the key or secrets. Select a source-code licence before offering the project as open source; font licences are separate.
-
-## Release checklist (v1.10)
-
-1. Upgrade without uninstalling; existing widgets must retain all notes, colours and font settings.
-2. Check red at 100%, 50% and 0% opacity on the home screen; verify the modern adapter is still used.
-3. Try all eight font families in the same widget, including bold/italic Montserrat and Fira Sans. Check wrapping at narrow and wide widget sizes, checklist toggles and double taps after font changes. Watch `PocketNotes` logcat for `font rows` and ensure ordinary notes show `fallback=0`. Check a long list to verify safe text fallback.
-4. Check the dashboard with zero, one and multiple widgets. Remove a disposable widget and verify its card disappears.
-5. Check launcher icon masks and editor autosave. Test on Android 8–11 if claiming legacy compatibility.
-
-The v1.7 background fix was confirmed by the user on Motorola Android 17. v1.10 source and patch were checked structurally; compilation, new font downloads and device rendering are not verified in the authoring environment. The app is intended for personal sideloading; Play Store publishing would require separate release signing and current policy compliance.
+A source-code licence has not yet been selected; font licences are separate.
