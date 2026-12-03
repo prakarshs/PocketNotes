@@ -164,7 +164,7 @@ public class EditorActivity extends Activity {
             FrameLayout stage=new FrameLayout(this);stage.setBackground(rounded(0xFFB8B1A6,12,0));stage.setPadding(dp(6),dp(6),dp(6),dp(6));
             LinearLayout preview=vertical();preview.setPadding(dp(12),dp(10),dp(12),dp(10));preview.setBackground(rounded(d.background(),9,0));
             int shown=0;for(NoteData.Entry e:d.rows){if(shown==3)break;
-                TextView line=new TextView(this);line.setTypeface(NoteData.typeface(this,e.font,Typeface.NORMAL));line.setText(NotesWidget.styled((e.check?(e.done?"☑  ":"☐  "):"")+e.text,e,e.check&&e.done));
+                TextView line=new TextView(this);line.setTypeface(NoteData.typeface(this,e.font,e.style));line.setText(NotesWidget.struck((e.check?(e.done?"☑  ":"☐  "):"")+e.text,e.check&&e.done));
                 line.setTextSize(Math.min(22,Math.max(12,e.size)));line.setTextColor(e.textColor());line.setMaxLines(1);line.setEllipsize(android.text.TextUtils.TruncateAt.END);preview.addView(line);shown++;
             }
             if(shown==0)preview.addView(homeText("Nothing here yet",14,DARK,false));
@@ -217,7 +217,15 @@ public class EditorActivity extends Activity {
     }
     private interface IntSetter{void set(int i);}
     private void choice(LinearLayout panel,String name,String[] options,int value,IntSetter setter){
-        LinearLayout line=horizontal();line.addView(text(name,15,false),new LinearLayout.LayoutParams(0,-2,1));Spinner s=new Spinner(this);ArrayAdapter<String> a=new ArrayAdapter<>(this,android.R.layout.simple_spinner_item,options);a.setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item);s.setAdapter(a);s.setSelection(value);line.addView(s,new LinearLayout.LayoutParams(0,dp(48),1));panel.addView(line);
+        LinearLayout line=horizontal();line.addView(text(name,15,false),new LinearLayout.LayoutParams(0,-2,1));Spinner s=new Spinner(this);ArrayAdapter<String> a=new ArrayAdapter<String>(this,android.R.layout.simple_spinner_item,options){
+            private View fontSample(View view,int position){
+                if(options==NoteData.FONTS && view instanceof TextView)
+                    ((TextView)view).setTypeface(NoteData.typeface(EditorActivity.this,position,Typeface.NORMAL));
+                return view;
+            }
+            @Override public View getView(int position,View convert,android.view.ViewGroup parent){return fontSample(super.getView(position,convert,parent),position);}
+            @Override public View getDropDownView(int position,View convert,android.view.ViewGroup parent){return fontSample(super.getDropDownView(position,convert,parent),position);}
+        };a.setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item);s.setAdapter(a);s.setSelection(value);line.addView(s,new LinearLayout.LayoutParams(0,dp(48),1));panel.addView(line);
         s.setOnItemSelectedListener(new AdapterView.OnItemSelectedListener(){int last=value;public void onItemSelected(AdapterView<?> p,View v,int position,long id){if(position!=last){last=position;setter.set(position);}}public void onNothingSelected(AdapterView<?> p){}});
     }
     private void showItemFormat(NoteData.Entry e,EditText edit,ColorPickerDialog.Swatch rowSwatch,Runnable delete){
@@ -225,7 +233,7 @@ public class EditorActivity extends Activity {
         FrameLayout stage=new FrameLayout(this);stage.setBackgroundColor(0xFFB6B8B0);stage.setPadding(dp(8),dp(8),dp(8),dp(8));
         TextView sample=text("",e.size,false);sample.setPadding(dp(10),dp(10),dp(10),dp(10));sample.setBackgroundColor(data.background());stage.addView(sample,new FrameLayout.LayoutParams(-1,-2));panel.addView(stage);space(panel,12);
         ColorPickerDialog.Swatch swatch=new ColorPickerDialog.Swatch(this);Button color=flatButton("",()->{});
-        Runnable draw=()->{sample.setTypeface(NoteData.typeface(this,e.font,Typeface.NORMAL));sample.setText(NotesWidget.styled((e.check?(e.done?"☑  ":"☐  "):"")+(e.text.isEmpty()?"Sample text":e.text),e,e.check&&e.done));sample.setTextSize(e.size);sample.setTextColor(e.textColor());swatch.setColor(e.textColor());color.setText(e.textOpacity+"%  ›");};
+        Runnable draw=()->{sample.setTypeface(NoteData.typeface(this,e.font,e.style));sample.setText(NotesWidget.struck((e.check?(e.done?"☑  ":"☐  "):"")+(e.text.isEmpty()?"Sample text":e.text),e.check&&e.done));sample.setTextSize(e.size);sample.setTextColor(e.textColor());swatch.setColor(e.textColor());color.setText(e.textOpacity+"%  ›");};
         Runnable apply=()->{renderEditorItem(e,edit,rowSwatch);draw.run();changed();};
         LinearLayout colorLine=horizontal();colorLine.addView(text("Text color",15,false),new LinearLayout.LayoutParams(0,-2,1));colorLine.addView(swatch,new LinearLayout.LayoutParams(dp(32),dp(32)));colorLine.addView(color,new LinearLayout.LayoutParams(-2,dp(48)));panel.addView(colorLine);
         Runnable pick=()->ColorPickerDialog.show(this,"Text color",e.textRgb,e.textOpacity,(rgb,opacity)->{e.textRgb=rgb;e.textOpacity=opacity;apply.run();});color.setOnClickListener(v->pick.run());swatch.setOnClickListener(v->pick.run());

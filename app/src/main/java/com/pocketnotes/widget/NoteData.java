@@ -9,16 +9,22 @@ import java.util.ArrayList;
 import java.util.UUID;
 
 final class NoteData {
-    // Keep the first three indices unchanged: existing preferences store numeric IDs.
-    static final String[] FONTS = {"Roboto", "Serif", "Monospace", "Roboto Condensed", "Montserrat", "Fira Sans", "Roboto Light", "Cursive"};
-    static final String[] FAMILIES = {"sans-serif", "serif", "monospace", "sans-serif-condensed", null, null, "sans-serif-light", "cursive"};
-    static boolean bundledFont(int font) { return font==4 || font==5; }
-    static android.graphics.Typeface typeface(Context c, int font, int style) {
-        if (bundledFont(font)) {
-            int res=font==4?R.font.pn_montserrat:R.font.pn_fira;
-            return android.graphics.Typeface.create(c.getResources().getFont(res),style);
+    // All eight stored font IDs keep their original order. Cursive now uses Dancing Script.
+    static final String[] FONTS = {"Roboto", "Noto Serif", "Roboto Mono", "Roboto Condensed", "Montserrat", "Fira Sans", "Roboto Light", "Dancing Script"};
+    private static final int[] FONT_RESOURCES = {R.font.pn_roboto, R.font.pn_serif, R.font.pn_mono,
+            R.font.pn_condensed, R.font.pn_montserrat, R.font.pn_fira, R.font.pn_light, R.font.pn_script};
+    // Used only for the text fallback when an exceptionally large widget exceeds the bitmap budget.
+    static final String[] FALLBACK_FAMILIES = {"sans-serif", "serif", "monospace", "sans-serif-condensed",
+            "sans-serif", "sans-serif", "sans-serif-light", "cursive"};
+    private static final android.graphics.Typeface[][] TYPEFACES = new android.graphics.Typeface[8][4];
+    static synchronized android.graphics.Typeface typeface(Context c, int font, int style) {
+        font=clamp(font,0,FONTS.length-1); style=clamp(style,0,3);
+        android.graphics.Typeface cached=TYPEFACES[font][style];
+        if(cached==null) {
+            cached=android.graphics.Typeface.create(c.getResources().getFont(FONT_RESOURCES[font]),style);
+            TYPEFACES[font][style]=cached;
         }
-        return android.graphics.Typeface.create(FAMILIES[font],style);
+        return cached;
     }
     static final int[] BACKGROUNDS = {0xFFF9F4E9, 0xFF252525, 0xFFFFFFFF, 0xFFDFE9D9};
     static final String[] COLORS = {"Cream", "Charcoal", "White", "Sage"};

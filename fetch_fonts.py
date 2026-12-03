@@ -8,6 +8,21 @@ import os
 ROOT = Path(__file__).resolve().parent / 'app/src/main'
 BASE = 'https://raw.githubusercontent.com/google/fonts/main/ofl/'
 FILES = {
+    'roboto/Roboto[wdth,wght].ttf': 'res/font/pn_roboto_normal.ttf',
+    'roboto/Roboto-Italic[wdth,wght].ttf': 'res/font/pn_roboto_italic.ttf',
+    'roboto/OFL.txt': 'assets/font_licenses/roboto.txt',
+    'notoserif/NotoSerif[wdth,wght].ttf': 'res/font/pn_serif_normal.ttf',
+    'notoserif/NotoSerif-Italic[wdth,wght].ttf': 'res/font/pn_serif_italic.ttf',
+    'notoserif/OFL.txt': 'assets/font_licenses/notoserif.txt',
+    'robotomono/RobotoMono[wght].ttf': 'res/font/pn_mono_normal.ttf',
+    'robotomono/RobotoMono-Italic[wght].ttf': 'res/font/pn_mono_italic.ttf',
+    'robotomono/OFL.txt': 'assets/font_licenses/robotomono.txt',
+    'robotocondensed/RobotoCondensed[wght].ttf': 'res/font/pn_condensed_normal.ttf',
+    'robotocondensed/RobotoCondensed-Italic[wght].ttf': 'res/font/pn_condensed_italic.ttf',
+    'robotocondensed/OFL.txt': 'assets/font_licenses/robotocondensed.txt',
+    'dancingscript/DancingScript[wght].ttf': 'res/font/pn_script_normal.ttf',
+    'dancingscript/OFL.txt': 'assets/font_licenses/dancingscript.txt',
+
     'montserrat/Montserrat[wght].ttf': 'res/font/pn_montserrat_normal.ttf',
     'montserrat/Montserrat-Italic[wght].ttf': 'res/font/pn_montserrat_italic.ttf',
     'firasans/FiraSans-Regular.ttf': 'res/font/pn_fira_regular.ttf',
@@ -30,7 +45,7 @@ def fetch():
         dest.parent.mkdir(parents=True, exist_ok=True)
         print(f'Fetching {remote} ...', flush=True)
         try:
-            with urlopen(Request(BASE + quote(remote), headers={'User-Agent':'PocketNotes-build/1.9'}), timeout=45) as res:
+            with urlopen(Request(BASE + quote(remote), headers={'User-Agent':'PocketNotes-build/1.10'}), timeout=45) as res:
                 data = res.read(12 * 1024 * 1024 + 1)
             if len(data) > 12 * 1024 * 1024 or not valid(data, font):
                 raise ValueError('Unexpected font/license file format')

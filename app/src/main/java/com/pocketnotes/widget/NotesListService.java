@@ -12,16 +12,21 @@ public class NotesListService extends RemoteViewsService {
     @Override public RemoteViewsFactory onGetViewFactory(Intent i) {
         return new Factory(getApplicationContext(),i.getIntExtra(AppWidgetManager.EXTRA_APPWIDGET_ID,-1));
     }
-    static final int ROW_VIEW_TYPES=3;
-    // Resource-defined font families are loaded by the widget host, not sent as a Typeface object.
-    // One renderer for both legacy and modern collection APIs.
-    static RemoteViews renderRow(Context c, NoteData.Entry e) {
-        int layout=e.font==4?R.layout.widget_row_montserrat:e.font==5?R.layout.widget_row_fira:R.layout.widget_row;
-        RemoteViews v=new RemoteViews(c.getPackageName(),layout);
-        v.setTextViewText(R.id.note_text,NotesWidget.styled(e.text,e,e.check&&e.done));
-        v.setTextViewTextSize(R.id.note_text,TypedValue.COMPLEX_UNIT_SP,e.size);
+    static final int ROW_VIEW_TYPES=2;
+    // Text images are rendered in our process; the launcher never needs to load our custom fonts.
+    static RemoteViews renderRow(Context c, NoteData.Entry e, FontRenderer renderer) {
+        android.graphics.Bitmap bitmap=renderer.render(e);
+        RemoteViews v=new RemoteViews(c.getPackageName(),bitmap!=null?R.layout.widget_row_bitmap:R.layout.widget_row);
+        if(bitmap!=null){
+            v.setImageViewBitmap(R.id.note_text,bitmap);
+            v.setContentDescription(R.id.note_text,e.text);
+        } else {
+            v.setTextViewText(R.id.note_text,NotesWidget.fallbackStyled(e.text,e,e.check&&e.done));
+            v.setTextViewTextSize(R.id.note_text,TypedValue.COMPLEX_UNIT_SP,e.size);
+            v.setTextColor(R.id.note_text,e.textColor());
+        }
         v.setTextViewTextSize(R.id.check_mark,TypedValue.COMPLEX_UNIT_SP,Math.min(24,e.size+3));
-        v.setTextColor(R.id.note_text,e.textColor()); v.setTextColor(R.id.check_mark,e.textColor());
+        v.setTextColor(R.id.check_mark,e.textColor());
         v.setViewVisibility(R.id.check_mark,e.check?View.VISIBLE:View.GONE);
         v.setTextViewText(R.id.check_mark,e.done?"☑":"☐");
         Intent edit=new Intent().putExtra(NotesWidget.ROW,e.id).putExtra(NotesWidget.TAP_KIND,NotesWidget.TAP_EDIT);
@@ -42,7 +47,7 @@ public class NotesListService extends RemoteViewsService {
         public RemoteViews getViewAt(int position){
             if(position<0||position>=data.rows.size())return null;
             NoteData.Entry e=data.rows.get(position);
-            return renderRow(c,e);
+            return renderRow(c,e,new FontRenderer(c,id));
         }
         public RemoteViews getLoadingView(){return null;}
         public int getViewTypeCount(){return ROW_VIEW_TYPES;}

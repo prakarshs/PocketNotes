@@ -47,7 +47,7 @@ public class NotesWidget extends AppWidgetProvider {
                     .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK|Intent.FLAG_ACTIVITY_SINGLE_TOP);
             try {
                 c.startActivity(edit);
-                android.util.Log.i("PocketNotes","v1.9 double tap widget="+id);
+                android.util.Log.i("PocketNotes","v1.10 double tap widget="+id);
             } catch(SecurityException e) {
                 android.util.Log.w("PocketNotes","Widget editor launch restricted; use pencil",e);
             }
@@ -55,13 +55,20 @@ public class NotesWidget extends AppWidgetProvider {
             lastTaps.put(id,now);
         }
     }
-    static CharSequence styled(String value, NoteData.Entry e, boolean strike) {
+    // Normal app views already have the actual resource Typeface; do not overwrite it with a span.
+    static CharSequence struck(String value, boolean strike) {
+        if(!strike || value.isEmpty()) return value;
         SpannableString s = new SpannableString(value);
+        s.setSpan(new StrikethroughSpan(),0,s.length(),Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+        return s;
+    }
+    // Native-text safety fallback for unusually large widget snapshots.
+    static CharSequence fallbackStyled(String value, NoteData.Entry e, boolean strike) {
+        SpannableString s = new SpannableString(struck(value,strike));
         if (s.length() == 0) return s;
         int flags = Spanned.SPAN_EXCLUSIVE_EXCLUSIVE;
-        if (!NoteData.bundledFont(e.font)) s.setSpan(new TypefaceSpan(NoteData.FAMILIES[e.font]), 0, s.length(), flags);
-        s.setSpan(new StyleSpan(e.style), 0, s.length(), flags);
-        if (strike) s.setSpan(new StrikethroughSpan(), 0, s.length(), flags);
+        s.setSpan(new TypefaceSpan(NoteData.FALLBACK_FAMILIES[e.font]),0,s.length(),flags);
+        s.setSpan(new StyleSpan(e.style),0,s.length(),flags);
         return s;
     }
     // At zero there is no background image or drawable in the layout at all.
@@ -91,9 +98,9 @@ public class NotesWidget extends AppWidgetProvider {
             bitmap=android.graphics.Bitmap.createBitmap(n,n,android.graphics.Bitmap.Config.ARGB_8888);
             v.draw(new android.graphics.Canvas(bitmap));
             int edge=bitmap.getPixel(1,1), middle=bitmap.getPixel(n/2,n/3);
-            android.util.Log.i("PocketNotes", "v1.9 local render widget="+id+" expected="+argb(d.background())+" edge="+argb(edge)+" middle="+argb(middle)+" (local, not launcher)");
+            android.util.Log.i("PocketNotes", "v1.10 local render widget="+id+" expected="+argb(d.background())+" edge="+argb(edge)+" middle="+argb(middle)+" (local, not launcher)");
         } catch(RuntimeException e) {
-            android.util.Log.w("PocketNotes","v1.9 local render failed for widget="+id,e);
+            android.util.Log.w("PocketNotes","v1.10 local render failed for widget="+id,e);
         } finally { if(bitmap!=null)bitmap.recycle(); }
     }
     static void refresh(Context c, int id) {
@@ -118,7 +125,7 @@ public class NotesWidget extends AppWidgetProvider {
         if (Build.VERSION.SDK_INT >= 31) {
             // Deliver the entire widget, including its collection, as one snapshot.
             // No legacy list adapter or separate data invalidation on modern Android.
-            ModernCollection.attach(c, v, d);
+            ModernCollection.attach(c, v, d, id);
         } else {
             Intent service = new Intent(c,NotesListService.class).putExtra(AppWidgetManager.EXTRA_APPWIDGET_ID,id).setData(Uri.parse("pocketnotes://list/"+id));
             v.setRemoteAdapter(R.id.note_list,service);
@@ -128,7 +135,7 @@ public class NotesWidget extends AppWidgetProvider {
         int flags = PendingIntent.FLAG_UPDATE_CURRENT | (android.os.Build.VERSION.SDK_INT >= 31 ? PendingIntent.FLAG_MUTABLE : 0);
         v.setPendingIntentTemplate(R.id.note_list,PendingIntent.getBroadcast(c,id,toggle,flags));
         manager.updateAppWidget(id,v);
-        android.util.Log.i("PocketNotes", "v1.9 submitted widget="+id+" adapter="+(Build.VERSION.SDK_INT>=31?"direct":"legacy")+" rows="+d.rows.size()+" layout="+(d.opacity==0?"clear":"surface")+" rgb="+ColorPickerDialog.hex(d.backgroundRgb)+" opacity="+d.opacity+" argb="+argb(d.background()));
+        android.util.Log.i("PocketNotes", "v1.10 submitted widget="+id+" adapter="+(Build.VERSION.SDK_INT>=31?"direct":"legacy")+" rows="+d.rows.size()+" layout="+(d.opacity==0?"clear":"surface")+" rgb="+ColorPickerDialog.hex(d.backgroundRgb)+" opacity="+d.opacity+" argb="+argb(d.background()));
         if (Build.VERSION.SDK_INT < 31) manager.notifyAppWidgetViewDataChanged(id,R.id.note_list);
     }
     // All text, formatting and checkbox edits must use the same modern snapshot path.
@@ -139,14 +146,16 @@ public class NotesWidget extends AppWidgetProvider {
     }
     // Keep API 31-only references in a separate class for older devices.
     private static final class ModernCollection {
-        static void attach(Context c, RemoteViews views, NoteData data) {
+        static void attach(Context c, RemoteViews views, NoteData data, int id) {
+            FontRenderer renderer = new FontRenderer(c,id);
             RemoteViews.RemoteCollectionItems.Builder items =
                     new RemoteViews.RemoteCollectionItems.Builder()
                             .setViewTypeCount(NotesListService.ROW_VIEW_TYPES).setHasStableIds(true);
             for (NoteData.Entry entry : data.rows) {
-                items.addItem(entry.id.hashCode(), NotesListService.renderRow(c,entry));
+                items.addItem(entry.id.hashCode(), NotesListService.renderRow(c,entry,renderer));
             }
             views.setRemoteAdapter(R.id.note_list,items.build());
+            android.util.Log.i("PocketNotes", "v1.10 font rows widget="+id+" exact="+renderer.exactCount+" fallback="+renderer.fallbackCount+" bitmapBytes="+renderer.usedBytes);
         }
     }
     @Override public void onUpdate(Context c,AppWidgetManager m,int[] ids) { for(int id:ids) refresh(c,id); }

@@ -63,7 +63,7 @@ def main():
         manifest = w/'AndroidManifest.xml'
         manifest.write_text((SRC/'AndroidManifest.xml').read_text(encoding='utf-8').replace('<manifest ', '<manifest package="com.pocketnotes.widget" ',1), encoding='utf-8')
         run(aapt2,'compile','--dir',SRC/'res','-o',w/'res.zip')
-        run(aapt2,'link','-I',platform,'--manifest',manifest,'--java',w/'generated','-A',SRC/'assets','--min-sdk-version','26','--target-sdk-version','34','--version-code','10','--version-name','1.9','-o',w/'unsigned.apk',w/'res.zip')
+        run(aapt2,'link','-I',platform,'--manifest',manifest,'--java',w/'generated','-A',SRC/'assets','--min-sdk-version','26','--target-sdk-version','34','--version-code','11','--version-name','1.10','-o',w/'unsigned.apk',w/'res.zip')
         sources = sorted((SRC/'java').rglob('*.java')) + sorted((w/'generated').rglob('*.java'))
         run(javac,'-encoding','UTF-8','--release','8','-classpath',platform,'-d',w/'classes',*sources)
         with zipfile.ZipFile(w/'classes.jar','w',zipfile.ZIP_DEFLATED) as jar:
