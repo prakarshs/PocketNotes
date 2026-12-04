@@ -2,6 +2,8 @@ package com.pocketnotes.widget;
 
 import android.app.Activity;
 import android.app.AlertDialog;
+import android.app.DatePickerDialog;
+import android.app.TimePickerDialog;
 import android.appwidget.AppWidgetManager;
 import android.content.BroadcastReceiver;
 import android.content.Context;
@@ -21,12 +23,16 @@ import android.view.View;
 import android.view.inputmethod.InputMethodManager;
 import android.widget.*;
 
+import java.text.DateFormat;
+import java.util.Calendar;
+import java.util.Date;
 import java.util.HashMap;
 
 public class EditorActivity extends Activity {
     private static final int INK=0xFF292522, BG=0xFFF7F4EE, ACCENT=0xFF765131;
     private int id=AppWidgetManager.INVALID_APPWIDGET_ID;
     private boolean configuring, refreshPending, backgroundPending;
+    private boolean insertingTimestamp;
     private NoteData data;
     private LinearLayout root, rows;
     private final HashMap<String, CheckBox> checks=new HashMap<>();
@@ -154,9 +160,65 @@ public class EditorActivity extends Activity {
         Button format=flatButton("Aa",openFormat);format.setContentDescription("Format this item");line.addView(format,new LinearLayout.LayoutParams(dp(44),dp(48)));
         LinearLayout.LayoutParams sw=new LinearLayout.LayoutParams(dp(12),dp(12));sw.topMargin=dp(18);sw.rightMargin=dp(5);line.addView(swatch,sw);swatch.setOnClickListener(v->openFormat.run());
         renderEditorItem(e,edit,swatch);
-        edit.addTextChangedListener(new TextWatcher(){public void beforeTextChanged(CharSequence s,int a,int c,int f){}public void onTextChanged(CharSequence s,int a,int b,int c){e.text=s.toString();changed();}public void afterTextChanged(Editable x){}});
+        TimestampText.styleEditor(edit.getText());
+        edit.addTextChangedListener(new TextWatcher(){
+            public void beforeTextChanged(CharSequence s,int start,int count,int after){}
+            public void onTextChanged(CharSequence s,int start,int before,int count){
+                e.text=s.toString();changed();
+                // A single standalone @ opens the menu; email addresses and multi-character pastes do not.
+                if(!insertingTimestamp && count==1 && s.charAt(start)=='@'
+                        && (start==0 || Character.isWhitespace(s.charAt(start-1))) && edit.hasFocus()){
+                    String snapshot=s.toString();
+                    int widgetId=id;
+                    edit.post(()->{if(timestampTargetValid(widgetId,e,edit,snapshot,start) && edit.hasFocus()
+                            && edit.getSelectionStart()==start+1 && edit.getSelectionEnd()==start+1)
+                        showTimestampPicker(widgetId,e,edit,snapshot,start);});
+                }
+            }
+            public void afterTextChanged(Editable x){TimestampText.styleEditor(x);}
+        });
         LinearLayout.LayoutParams p=new LinearLayout.LayoutParams(-1,-2);p.bottomMargin=dp(6);rows.addView(line,p);
         if(focus){edit.requestFocus();edit.post(()->((InputMethodManager)getSystemService(INPUT_METHOD_SERVICE)).showSoftInput(edit,InputMethodManager.SHOW_IMPLICIT));}
+    }
+    private boolean timestampTargetValid(int widgetId,NoteData.Entry e,EditText edit,String snapshot,int start){
+        return !isFinishing() && !isDestroyed() && id==widgetId && data!=null && valid(id)
+                && data.rows.contains(e) && edit.isAttachedToWindow()
+                && snapshot.equals(edit.getText().toString()) && start>=0
+                && start<snapshot.length() && snapshot.charAt(start)=='@';
+    }
+    private void showTimestampPicker(int widgetId,NoteData.Entry e,EditText edit,String snapshot,int start){
+        String[] options={"Date and time now", "Today's date", "Current time", "Choose date and time…"};
+        new AlertDialog.Builder(this).setTitle("Insert timestamp").setItems(options,(dialog,which)->{
+            if(!timestampTargetValid(widgetId,e,edit,snapshot,start))return;
+            if(which==3){chooseTimestamp(widgetId,e,edit,snapshot,start);return;}
+            insertTimestamp(widgetId,e,edit,snapshot,start,new Date(),which);
+        }).setNegativeButton("Cancel",null).show();
+    }
+    private void chooseTimestamp(int widgetId,NoteData.Entry e,EditText edit,String snapshot,int start){
+        Calendar chosen=Calendar.getInstance();
+        new DatePickerDialog(this,(picker,year,month,day)->{
+            if(!timestampTargetValid(widgetId,e,edit,snapshot,start))return;
+            // Set all three fields together to avoid month-end rollover.
+            chosen.set(year,month,day,chosen.get(Calendar.HOUR_OF_DAY),chosen.get(Calendar.MINUTE),0);
+            new TimePickerDialog(this,(timePicker,hour,minute)->{
+                chosen.set(Calendar.HOUR_OF_DAY,hour);chosen.set(Calendar.MINUTE,minute);
+                chosen.set(Calendar.SECOND,0);chosen.set(Calendar.MILLISECOND,0);
+                insertTimestamp(widgetId,e,edit,snapshot,start,chosen.getTime(),0);
+            },chosen.get(Calendar.HOUR_OF_DAY),chosen.get(Calendar.MINUTE),android.text.format.DateFormat.is24HourFormat(this)).show();
+        },chosen.get(Calendar.YEAR),chosen.get(Calendar.MONTH),chosen.get(Calendar.DAY_OF_MONTH)).show();
+    }
+    private void insertTimestamp(int widgetId,NoteData.Entry e,EditText edit,String snapshot,int start,Date date,int format){
+        if(!timestampTargetValid(widgetId,e,edit,snapshot,start))return;
+        String day=DateFormat.getDateInstance(DateFormat.MEDIUM).format(date);
+        String time=android.text.format.DateFormat.getTimeFormat(this).format(date);
+        String value=TimestampText.wrap(format==1?day:format==2?time:day+" · "+time);
+        insertingTimestamp=true;
+        try{
+            // Replace only the trigger, preserving text on both sides and the entry's formatting.
+            edit.getText().replace(start,start+1,value);
+            edit.setSelection(start+value.length());
+        }finally{insertingTimestamp=false;}
+        flush();
     }
     private void renderEditorItem(NoteData.Entry e,EditText edit,ColorPickerDialog.Swatch swatch){
         edit.setTypeface(NoteData.typeface(this,e.font,e.style));edit.setTextSize(e.size);

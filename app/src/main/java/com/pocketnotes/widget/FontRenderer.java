@@ -50,7 +50,8 @@ final class FontRenderer {
         paint.setTextSize(TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_SP,entry.size,metrics));
         paint.setColor(entry.textColor());
         paint.setStrikeThruText(entry.check&&entry.done);
-        StaticLayout layout=StaticLayout.Builder.obtain(entry.text,0,entry.text.length(),paint,width)
+        CharSequence text=TimestampText.styled(entry.text);
+        StaticLayout layout=StaticLayout.Builder.obtain(text,0,text.length(),paint,width)
                 .setAlignment(Layout.Alignment.ALIGN_NORMAL)
                 .setTextDirection(TextDirectionHeuristics.FIRSTSTRONG_LTR)
                 .setBreakStrategy(Layout.BREAK_STRATEGY_SIMPLE)

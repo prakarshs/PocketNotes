@@ -61,8 +61,9 @@ public class NotesWidget extends AppWidgetProvider {
     }
     // Normal app views already have the actual resource Typeface; do not overwrite it with a span.
     static CharSequence struck(String value, boolean strike) {
-        if(!strike || value.isEmpty()) return value;
-        SpannableString s = new SpannableString(value);
+        CharSequence styled=TimestampText.styled(value);
+        if(!strike || value.isEmpty()) return styled;
+        SpannableString s = new SpannableString(styled);
         s.setSpan(new StrikethroughSpan(),0,s.length(),Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
         return s;
     }
