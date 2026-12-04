@@ -142,8 +142,12 @@ public class HomeActivity extends Activity {
             FrameLayout stage=new FrameLayout(this);stage.setBackground(rounded(0xFFB8B1A6,12,0));stage.setPadding(dp(6),dp(6),dp(6),dp(6));
             LinearLayout preview=vertical();preview.setPadding(dp(12),dp(10),dp(12),dp(10));preview.setBackground(rounded(d.background(),9,0));
             int shown=0;for(NoteData.Entry e:d.rows){if(shown==3)break;
-                TextView line=new TextView(this);line.setTypeface(NoteData.typeface(this,e.font,e.style));line.setText(NotesWidget.struck((e.check?(e.done?"☑  ":"☐  "):"")+e.text,e.check&&e.done));
-                line.setTextSize(Math.min(22,Math.max(12,e.size)));line.setTextColor(e.textColor());line.setMaxLines(1);line.setEllipsize(android.text.TextUtils.TruncateAt.END);preview.addView(line);shown++;
+                TextView line=new TextView(this);line.setTypeface(NoteData.typeface(this,e.font,e.style));
+                line.setTextSize(Math.min(22,Math.max(12,e.size)));line.setTextColor(e.textColor());line.setMaxLines(1);line.setEllipsize(android.text.TextUtils.TruncateAt.END);
+                String value=(e.check?(e.done?"☑  ":"☐  "):"")+e.text;
+                TimestampText.preview(line,value,e.check&&e.done);
+                line.addOnLayoutChangeListener((v,l,t,r,b,ol,ot,or,ob)->{if(r-l!=or-ol)TimestampText.preview(line,value,e.check&&e.done);});
+                preview.addView(line);shown++;
             }
             if(shown==0)preview.addView(homeText("Nothing here yet",14,DARK,false));
             if(d.rows.size()>shown)preview.addView(homeText("+ "+(d.rows.size()-shown)+" more",12,MUTED,false));

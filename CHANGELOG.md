@@ -9,7 +9,7 @@
 - Prevent deleted notes from being recreated by stale editors or widget callbacks.
 - Show an inactive placeholder until an app-deleted widget is removed by its launcher.
 - Show a sample note and checklist when adding a widget, without inserting sample content into real notes.
-- Insert optional, smaller date and time text using the `@` shortcut in any note or checklist entry.
+- Insert optional inline date and time capsules using `@`, with a soft tint derived from each entry’s text colour.
 
 ## 1.10 — First stable release
 

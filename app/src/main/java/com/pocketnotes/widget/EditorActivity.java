@@ -160,7 +160,9 @@ public class EditorActivity extends Activity {
         Button format=flatButton("Aa",openFormat);format.setContentDescription("Format this item");line.addView(format,new LinearLayout.LayoutParams(dp(44),dp(48)));
         LinearLayout.LayoutParams sw=new LinearLayout.LayoutParams(dp(12),dp(12));sw.topMargin=dp(18);sw.rightMargin=dp(5);line.addView(swatch,sw);swatch.setOnClickListener(v->openFormat.run());
         renderEditorItem(e,edit,swatch);
-        TimestampText.styleEditor(edit.getText());
+        edit.addOnLayoutChangeListener((v,l,t,r,b,ol,ot,or,ob)->{
+            if(r-l!=or-ol)TimestampText.styleEditor(edit);
+        });
         edit.addTextChangedListener(new TextWatcher(){
             public void beforeTextChanged(CharSequence s,int start,int count,int after){}
             public void onTextChanged(CharSequence s,int start,int before,int count){
@@ -175,7 +177,7 @@ public class EditorActivity extends Activity {
                         showTimestampPicker(widgetId,e,edit,snapshot,start);});
                 }
             }
-            public void afterTextChanged(Editable x){TimestampText.styleEditor(x);}
+            public void afterTextChanged(Editable x){TimestampText.styleEditor(edit);}
         });
         LinearLayout.LayoutParams p=new LinearLayout.LayoutParams(-1,-2);p.bottomMargin=dp(6);rows.addView(line,p);
         if(focus){edit.requestFocus();edit.post(()->((InputMethodManager)getSystemService(INPUT_METHOD_SERVICE)).showSoftInput(edit,InputMethodManager.SHOW_IMPLICIT));}
@@ -225,6 +227,7 @@ public class EditorActivity extends Activity {
         // Keep the editable text legible even if the widget's text is white or invisible.
         int opaque=0xFF000000|e.textRgb;double luminance=Color.luminance(opaque);
         edit.setTextColor(luminance>0.45?INK:opaque);swatch.setColor(e.textColor());
+        TimestampText.styleEditor(edit);
     }
     private interface IntSetter{void set(int i);}
     private void choice(LinearLayout panel,String name,String[] options,int value,IntSetter setter){
@@ -244,7 +247,10 @@ public class EditorActivity extends Activity {
         FrameLayout stage=new FrameLayout(this);stage.setBackgroundColor(0xFFB6B8B0);stage.setPadding(dp(8),dp(8),dp(8),dp(8));
         TextView sample=text("",e.size,false);sample.setPadding(dp(10),dp(10),dp(10),dp(10));sample.setBackgroundColor(data.background());stage.addView(sample,new FrameLayout.LayoutParams(-1,-2));panel.addView(stage);space(panel,12);
         ColorPickerDialog.Swatch swatch=new ColorPickerDialog.Swatch(this);Button color=flatButton("",()->{});
-        Runnable draw=()->{sample.setTypeface(NoteData.typeface(this,e.font,e.style));sample.setText(NotesWidget.struck((e.check?(e.done?"☑  ":"☐  "):"")+(e.text.isEmpty()?"Sample text":e.text),e.check&&e.done));sample.setTextSize(e.size);sample.setTextColor(e.textColor());swatch.setColor(e.textColor());color.setText(e.textOpacity+"%  ›");};
+        Runnable draw=()->{sample.setTypeface(NoteData.typeface(this,e.font,e.style));sample.setTextSize(e.size);sample.setTextColor(e.textColor());
+            TimestampText.preview(sample,(e.check?(e.done?"☑  ":"☐  "):"")+(e.text.isEmpty()?"Sample text":e.text),e.check&&e.done);
+            swatch.setColor(e.textColor());color.setText(e.textOpacity+"%  ›");};
+        sample.addOnLayoutChangeListener((v,l,t,r,b,ol,ot,or,ob)->{if(r-l!=or-ol)draw.run();});
         Runnable apply=()->{renderEditorItem(e,edit,rowSwatch);draw.run();changed();};
         LinearLayout colorLine=horizontal();colorLine.addView(text("Text color",15,false),new LinearLayout.LayoutParams(0,-2,1));colorLine.addView(swatch,new LinearLayout.LayoutParams(dp(32),dp(32)));colorLine.addView(color,new LinearLayout.LayoutParams(-2,dp(48)));panel.addView(colorLine);
         Runnable pick=()->ColorPickerDialog.show(this,"Text color",e.textRgb,e.textOpacity,(rgb,opacity)->{e.textRgb=rgb;e.textOpacity=opacity;apply.run();});color.setOnClickListener(v->pick.run());swatch.setOnClickListener(v->pick.run());

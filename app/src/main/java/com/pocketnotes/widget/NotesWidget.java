@@ -15,7 +15,6 @@ import android.text.SpannableString;
 import android.text.Spanned;
 import android.text.style.StyleSpan;
 import android.text.style.TypefaceSpan;
-import android.text.style.StrikethroughSpan;
 import android.widget.RemoteViews;
 
 public class NotesWidget extends AppWidgetProvider {
@@ -59,17 +58,9 @@ public class NotesWidget extends AppWidgetProvider {
             lastTaps.put(id,now);
         }
     }
-    // Normal app views already have the actual resource Typeface; do not overwrite it with a span.
-    static CharSequence struck(String value, boolean strike) {
-        CharSequence styled=TimestampText.styled(value);
-        if(!strike || value.isEmpty()) return styled;
-        SpannableString s = new SpannableString(styled);
-        s.setSpan(new StrikethroughSpan(),0,s.length(),Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
-        return s;
-    }
     // Native-text safety fallback for unusually large widget snapshots.
     static CharSequence fallbackStyled(String value, NoteData.Entry e, boolean strike) {
-        SpannableString s = new SpannableString(struck(value,strike));
+        SpannableString s = TimestampText.fallback(value,e.textColor(),strike);
         if (s.length() == 0) return s;
         int flags = Spanned.SPAN_EXCLUSIVE_EXCLUSIVE;
         s.setSpan(new TypefaceSpan(NoteData.FALLBACK_FAMILIES[e.font]),0,s.length(),flags);
