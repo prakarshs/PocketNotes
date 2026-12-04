@@ -112,7 +112,11 @@ public class HomeActivity extends Activity {
         hero.addView(homeText("Make room for\nwhat matters.",28,0xFFFFF8ED,true));space(hero,8);
         hero.addView(homeText("Notes and checklists, always within reach.",15,0xFFE2D4C1,false));space(hero,18);
         Button add=button("+  Add widget",()->{
-            if(m.isRequestPinAppWidgetSupported() && m.requestPinAppWidget(new ComponentName(this,NotesWidget.class),null,null))return;
+            // This is preview-only RemoteViews; never create or save sample note data.
+            Bundle extras=new Bundle();
+            extras.putParcelable(AppWidgetManager.EXTRA_APPWIDGET_PREVIEW,
+                    new RemoteViews(getPackageName(),R.layout.widget_preview));
+            if(m.isRequestPinAppWidgetSupported() && m.requestPinAppWidget(new ComponentName(this,NotesWidget.class),extras,null))return;
             new AlertDialog.Builder(this).setTitle("Add to home screen").setMessage("Long-press an empty area on your home screen, select Widgets, then drag Pocket Notes into place.").setPositiveButton("Got it",null).show();
         });add.setTextColor(DARK);add.setTextSize(16);add.setTypeface(null,Typeface.BOLD);add.setBackground(rounded(0xFFF1E3CB,14,0));hero.addView(add,new LinearLayout.LayoutParams(-1,dp(52)));root.addView(hero);space(root,26);
         LinearLayout section=horizontal();section.addView(homeText("Your widgets",23,INK,true),new LinearLayout.LayoutParams(0,-2,1));

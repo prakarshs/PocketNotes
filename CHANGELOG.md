@@ -8,6 +8,7 @@
 - Recover from deleted widget sessions without exiting on app launch.
 - Prevent deleted notes from being recreated by stale editors or widget callbacks.
 - Show an inactive placeholder until an app-deleted widget is removed by its launcher.
+- Show a sample note and checklist when adding a widget, without inserting sample content into real notes.
 
 ## 1.10 — First stable release
 

@@ -9,6 +9,7 @@ A focused usability update that makes managing multiple widgets simpler.
 - One minimal overflow menu per card, without redundant edit controls.
 - Back returns to the dashboard when opened from the app, or to the Android home screen when opened from a widget.
 - Improved recovery when a widget is removed while its editor is open.
+- A sample note and checklist preview in the widget picker and Add widget prompt.
 
 ### Upgrading
 

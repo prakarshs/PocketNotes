@@ -3,6 +3,7 @@
     android:minResizeWidth="80dp" android:minResizeHeight="64dp"
     android:targetCellWidth="3" android:targetCellHeight="3"
     android:resizeMode="horizontal|vertical" android:updatePeriodMillis="0"
-    android:initialLayout="@layout/widget_clear_v16" android:previewLayout="@layout/widget_clear_v16"
+    android:initialLayout="@layout/widget_clear_v16" android:previewLayout="@layout/widget_preview"
+    android:previewImage="@drawable/pn_widget_preview"
     android:configure="com.pocketnotes.widget.EditorActivity"
     android:widgetFeatures="reconfigurable" android:widgetCategory="home_screen"/>
