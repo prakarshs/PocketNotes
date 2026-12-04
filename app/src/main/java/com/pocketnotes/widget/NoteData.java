@@ -101,7 +101,31 @@ final class NoteData {
             j.put("rows",a); return j.toString();
         } catch (JSONException e) { throw new IllegalStateException(e); }
     }
-    void save(Context c, int id) { prefs(c).edit().putString("widget_" + id, encode()).apply(); }
+    void save(Context c, int id) {
+        if(NotesWidget.isActive(c,id)&&!isDeleted(c,id))prefs(c).edit().putString("widget_" + id, encode()).apply();
+    }
+    // Dashboard-only name: never rendered as a heading, never overwritten by editor autosave.
+    static String displayName(Context c,int id,NoteData data) {
+        String name=prefs(c).getString("name_"+id,"");
+        if(!name.isEmpty())return name;
+        for(Entry e:data.rows){
+            String text=e.text.trim();
+            if(!text.isEmpty())return text.split("\\n",2)[0];
+        }
+        return "Untitled note";
+    }
+    static void rename(Context c,int id,String name) {
+        if(isDeleted(c,id)||!NotesWidget.isActive(c,id))return;
+        SharedPreferences.Editor edit=prefs(c).edit();
+        String trimmed=name.trim();
+        if(trimmed.isEmpty())edit.remove("name_"+id);else edit.putString("name_"+id,trimmed);
+        edit.apply();
+    }
+    // A provider cannot remove a host-owned widget. Keep only a tombstone until host deletion.
+    static boolean isDeleted(Context c,int id){return prefs(c).getBoolean("deleted_widget_"+id,false);}
+    static void deleteFromApp(Context c,int id){
+        prefs(c).edit().remove("widget_"+id).remove("name_"+id).putBoolean("deleted_widget_"+id,true).apply();
+    }
     // The widget manager is the source of truth, not historical preferences.
     static void pruneDeleted(Context c,int[] activeIds) {
         java.util.HashSet<Integer> active=new java.util.HashSet<>();
@@ -110,12 +134,13 @@ final class NoteData {
         SharedPreferences.Editor edit=p.edit();
         boolean dirty=false;
         for(String key:p.getAll().keySet()) {
-            if(!key.startsWith("widget_"))continue;
+            String prefix=key.startsWith("deleted_widget_")?"deleted_widget_":key.startsWith("widget_")?"widget_":key.startsWith("name_")?"name_":null;
+            if(prefix==null)continue;
             try {
-                if(!active.contains(Integer.parseInt(key.substring(7)))) {edit.remove(key);dirty=true;}
+                if(!active.contains(Integer.parseInt(key.substring(prefix.length())))) {edit.remove(key);dirty=true;}
             } catch(NumberFormatException ignored) { }
         }
         if(dirty)edit.apply();
     }
-    static void remove(Context c, int id) { prefs(c).edit().remove("widget_" + id).apply(); }
+    static void remove(Context c, int id) { prefs(c).edit().remove("widget_"+id).remove("name_"+id).remove("deleted_widget_"+id).apply(); }
 }

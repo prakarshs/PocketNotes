@@ -37,17 +37,21 @@ public class NotesWidget extends AppWidgetProvider {
         for(int active:activeIds(c)) if(active==id) return true;
         return false;
     }
+    private static Intent widgetEditorIntent(Context c,int id){
+        // A separate editor task keeps widget Back navigation out of the dashboard task.
+        return new Intent(c,EditorActivity.class)
+                .setData(Uri.parse("pocketnotes://widget-editor/"+id))
+                .putExtra(AppWidgetManager.EXTRA_APPWIDGET_ID,id)
+                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK|Intent.FLAG_ACTIVITY_CLEAR_TASK);
+    }
     private static void editOnDoubleTap(Context c,int id) {
         long now=SystemClock.elapsedRealtime();
         Long previous=lastTaps.remove(id);
         if(previous!=null && now-previous<=DOUBLE_TAP_MS) {
-            Intent edit=new Intent(c,EditorActivity.class)
-                    .setData(Uri.parse("pocketnotes://edit/"+id))
-                    .putExtra(AppWidgetManager.EXTRA_APPWIDGET_ID,id)
-                    .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK|Intent.FLAG_ACTIVITY_SINGLE_TOP);
+            Intent edit=widgetEditorIntent(c,id);
             try {
                 c.startActivity(edit);
-                android.util.Log.i("PocketNotes","v1.10 double tap widget="+id);
+                android.util.Log.i("PocketNotes","v1.11 double tap widget="+id);
             } catch(SecurityException e) {
                 android.util.Log.w("PocketNotes","Widget editor launch restricted; use pencil",e);
             }
@@ -98,18 +102,23 @@ public class NotesWidget extends AppWidgetProvider {
             bitmap=android.graphics.Bitmap.createBitmap(n,n,android.graphics.Bitmap.Config.ARGB_8888);
             v.draw(new android.graphics.Canvas(bitmap));
             int edge=bitmap.getPixel(1,1), middle=bitmap.getPixel(n/2,n/3);
-            android.util.Log.i("PocketNotes", "v1.10 local render widget="+id+" expected="+argb(d.background())+" edge="+argb(edge)+" middle="+argb(middle)+" (local, not launcher)");
+            android.util.Log.i("PocketNotes", "v1.11 local render widget="+id+" expected="+argb(d.background())+" edge="+argb(edge)+" middle="+argb(middle)+" (local, not launcher)");
         } catch(RuntimeException e) {
-            android.util.Log.w("PocketNotes","v1.10 local render failed for widget="+id,e);
+            android.util.Log.w("PocketNotes","v1.11 local render failed for widget="+id,e);
         } finally { if(bitmap!=null)bitmap.recycle(); }
     }
     static void refresh(Context c, int id) {
         if(!isActive(c,id)) return;
-        NoteData d = NoteData.load(c,id);
         AppWidgetManager manager = AppWidgetManager.getInstance(c);
+        if(NoteData.isDeleted(c,id)){
+            lastTaps.remove(id);
+            manager.updateAppWidget(id,new RemoteViews(c.getPackageName(),R.layout.widget_deleted));
+            return;
+        }
+        NoteData d = NoteData.load(c,id);
         RemoteViews v = backgroundViews(c,d);
         v.setTextColor(R.id.edit,d.textColor()); v.setTextColor(R.id.empty,d.textColor());
-        Intent edit = new Intent(c,EditorActivity.class).putExtra(AppWidgetManager.EXTRA_APPWIDGET_ID,id).setData(Uri.parse("pocketnotes://edit/"+id));
+        Intent edit = widgetEditorIntent(c,id);
         PendingIntent open = PendingIntent.getActivity(c,id,edit,PendingIntent.FLAG_UPDATE_CURRENT|PendingIntent.FLAG_IMMUTABLE);
         // Direct activity fallback remains available from the small edit button.
         v.setOnClickPendingIntent(R.id.edit,open);
@@ -135,13 +144,13 @@ public class NotesWidget extends AppWidgetProvider {
         int flags = PendingIntent.FLAG_UPDATE_CURRENT | (android.os.Build.VERSION.SDK_INT >= 31 ? PendingIntent.FLAG_MUTABLE : 0);
         v.setPendingIntentTemplate(R.id.note_list,PendingIntent.getBroadcast(c,id,toggle,flags));
         manager.updateAppWidget(id,v);
-        android.util.Log.i("PocketNotes", "v1.10 submitted widget="+id+" adapter="+(Build.VERSION.SDK_INT>=31?"direct":"legacy")+" rows="+d.rows.size()+" layout="+(d.opacity==0?"clear":"surface")+" rgb="+ColorPickerDialog.hex(d.backgroundRgb)+" opacity="+d.opacity+" argb="+argb(d.background()));
+        android.util.Log.i("PocketNotes", "v1.11 submitted widget="+id+" adapter="+(Build.VERSION.SDK_INT>=31?"direct":"legacy")+" rows="+d.rows.size()+" layout="+(d.opacity==0?"clear":"surface")+" rgb="+ColorPickerDialog.hex(d.backgroundRgb)+" opacity="+d.opacity+" argb="+argb(d.background()));
         if (Build.VERSION.SDK_INT < 31) manager.notifyAppWidgetViewDataChanged(id,R.id.note_list);
     }
     // All text, formatting and checkbox edits must use the same modern snapshot path.
     static void refreshRows(Context c, int id) {
         if(!isActive(c,id)) return;
-        if (Build.VERSION.SDK_INT >= 31) refresh(c,id);
+        if (NoteData.isDeleted(c,id) || Build.VERSION.SDK_INT >= 31) refresh(c,id);
         else AppWidgetManager.getInstance(c).notifyAppWidgetViewDataChanged(id,R.id.note_list);
     }
     // Keep API 31-only references in a separate class for older devices.
@@ -155,7 +164,7 @@ public class NotesWidget extends AppWidgetProvider {
                 items.addItem(entry.id.hashCode(), NotesListService.renderRow(c,entry,renderer));
             }
             views.setRemoteAdapter(R.id.note_list,items.build());
-            android.util.Log.i("PocketNotes", "v1.10 font rows widget="+id+" exact="+renderer.exactCount+" fallback="+renderer.fallbackCount+" bitmapBytes="+renderer.usedBytes);
+            android.util.Log.i("PocketNotes", "v1.11 font rows widget="+id+" exact="+renderer.exactCount+" fallback="+renderer.fallbackCount+" bitmapBytes="+renderer.usedBytes);
         }
     }
     @Override public void onUpdate(Context c,AppWidgetManager m,int[] ids) { for(int id:ids) refresh(c,id); }
@@ -177,7 +186,7 @@ public class NotesWidget extends AppWidgetProvider {
         boolean tap=TAP.equals(i.getAction());
         if (!tap && !TOGGLE.equals(i.getAction())) { super.onReceive(c,i); return; }
         int id = i.getIntExtra(AppWidgetManager.EXTRA_APPWIDGET_ID,-1);
-        if(!isActive(c,id)) return;
+        if(!isActive(c,id)||NoteData.isDeleted(c,id)) return;
         if(tap || TAP_EDIT.equals(i.getStringExtra(TAP_KIND))) {
             editOnDoubleTap(c,id);
             return;

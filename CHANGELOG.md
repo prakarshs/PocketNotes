@@ -1,5 +1,14 @@
 # Changelog
 
+## 1.11 — Note management and navigation
+
+- Rename and delete notes directly from the dashboard using one unobtrusive menu.
+- Keep dashboard names separate from widget content.
+- Return to the dashboard when leaving an editor opened from the app; return to the launcher when opened from a widget.
+- Recover from deleted widget sessions without exiting on app launch.
+- Prevent deleted notes from being recreated by stale editors or widget callbacks.
+- Show an inactive placeholder until an app-deleted widget is removed by its launcher.
+
 ## 1.10 — First stable release
 
 - Bundled fonts and app-side text rendering to avoid launcher font substitution.
